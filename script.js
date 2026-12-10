@@ -111,7 +111,7 @@ function render(){
 }
 function renderAlbumOverview(){
   grid.classList.remove("list-view");grid.hidden=false;$("#empty-state").hidden=true;
-  const cards=state.albums.map(album=>{
+  const cards=state.albums.map((album,index)=>{
     const albumPhotos=state.photos.filter(photo=>photo.album===album);
     const card=document.createElement("button");card.type="button";card.className="album-card";card.style.setProperty("--photo-index",String(index||0));
     const cover=document.createElement("div");cover.className="album-cover";
