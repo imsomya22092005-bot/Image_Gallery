@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A curated collection of beautiful photographs.">
+  <title>Pixel Gallery | A Little Visual Escape</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#"><span class="brand-mark">P.</span><span>pixel gallery</span></a>
+    <span class="header-note">A LITTLE VISUAL ESCAPE</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">COLLECT MOMENTS, NOT THINGS</p>
+      <h1>Every picture<br>has a <span>feeling.</span></h1>
+      <p class="intro-copy">A small collection of places, details and moments worth looking at twice.</p>
+      <div class="intro-meta"><span><i class="live-dot"></i>A curated collection</span><span id="photo-count">09 photographs</span></div>
+    </section>
+    <section class="gallery-section" aria-label="Photo gallery">
+      <div class="gallery-toolbar">
+        <div><p class="section-kicker">THE COLLECTION</p><h2>Find your frame</h2></div>
+        <div class="filter-list" role="group" aria-label="Filter photographs">
+          <button class="filter-btn active" data-filter="all" aria-pressed="true">All photos</button>
+          <button class="filter-btn" data-filter="nature" aria-pressed="false">Nature</button>
+          <button class="filter-btn" data-filter="architecture" aria-pressed="false">Places</button>
+          <button class="filter-btn" data-filter="people" aria-pressed="false">Life</button>
+        </div>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+      <p class="gallery-hint">SELECT A PHOTO TO TAKE A CLOSER LOOK <span>↗</span></p>
+    </section>
+  </main>
+  <footer class="site-footer"><span>PIXEL GALLERY</span><span>Made to notice the little things.</span></footer>
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lightbox-backdrop" data-close="true"></div>
+    <div class="lightbox-panel" role="dialog" aria-modal="true" aria-label="Photo viewer">
+      <button class="lightbox-close" id="close-lightbox" aria-label="Close">×</button>
+      <button class="lightbox-arrow previous" id="previous-photo" aria-label="Previous photo">‹</button>
+      <figure class="lightbox-figure">
+        <img id="lightbox-image" src="" alt="">
+        <figcaption><div><p class="lightbox-category" id="lightbox-category"></p><h2 id="lightbox-title"></h2></div><span id="lightbox-counter"></span></figcaption>
+      </figure>
+      <button class="lightbox-arrow next" id="next-photo" aria-label="Next photo">›</button>
+    </div>
+  </div>
+</body>
+</html>
