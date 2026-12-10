@@ -71,8 +71,8 @@ function render(){
   $("#footer-count").textContent=state.photos.length+" photos in your library";
   $("#photo-nav-count").textContent=String(state.photos.length).padStart(2,"0");
   $("#favorite-nav-count").textContent=state.favorites.length;
-  $("#group-title").textContent=state.view==="albums"?(state.activeAlbum||"Albums"):state.view==="favorites"?"Your favorites":state.quick==="recent"?"Recently added":state.quick==="screenshots"?"Screenshots":"Recently added";
-  $("#page-title").innerHTML=state.view==="albums"?(state.activeAlbum||"Your albums")+".":state.view==="favorites"?"Favorites.":"All photos<span>.</span>";
+  $("#group-title").textContent=state.smartCategory|| (state.view==="albums"?(state.activeAlbum||"Albums"):state.view==="favorites"?"Your favorites":state.quick==="recent"?"Recently added":state.quick==="screenshots"?"Screenshots":"Recently added");
+  $("#page-title").innerHTML=state.smartCategory?state.smartCategory+".":state.view==="albums"?(state.activeAlbum||"Your albums")+".":state.view==="favorites"?"Favorites.":"All photos<span>.</span>";
   $("#current-location").textContent=state.view==="albums"?(state.activeAlbum||"Albums"):state.view==="favorites"?"Favorites":"Photos";
   $("#page-subtitle").textContent=state.view==="favorites"?"The moments you chose to keep.":state.view==="albums"?"A little collection of your own.":"Every little moment, in one place.";
   $("#selected-count").textContent=state.selected.size+" selected";
@@ -106,9 +106,9 @@ function renderAlbumOverview(){
 function updateNavigation(){document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.view===state.view));document.querySelectorAll("[data-quick]").forEach(button=>button.classList.toggle("active",button.dataset.quick===state.quick));}
 function renderAlbumChips(){
   const strip=$("#album-strip");strip.replaceChildren();
-  const all=makeChip("▦","All items",()=>{state.view="photos";state.activeAlbum=null;state.quick="all";render();});strip.append(all);
-  const recent=makeChip("◷","Recently added",()=>{state.view="photos";state.activeAlbum=null;state.quick="recent";render();});strip.append(recent);
-  state.albums.forEach(album=>{const chip=makeChip("▤",album,()=>{state.view="albums";state.activeAlbum=album;state.quick="all";render();});if(state.view==="albums"&&state.activeAlbum===album)chip.classList.add("active");strip.append(chip);});
+  const all=makeChip("▦","All items",()=>{state.view="photos";state.activeAlbum=null;state.smartCategory=null;state.quick="all";render();});strip.append(all);
+  const recent=makeChip("◷","Recently added",()=>{state.view="photos";state.activeAlbum=null;state.smartCategory=null;state.quick="recent";render();});strip.append(recent);
+  state.albums.forEach(album=>{const chip=makeChip("▤",album,()=>{state.view="albums";state.activeAlbum=album;state.smartCategory=null;state.quick="all";render();});if(state.view==="albums"&&state.activeAlbum===album)chip.classList.add("active");strip.append(chip);});
   const add=makeChip("＋","New album",()=>openAlbumDialog());add.classList.add("create-chip");strip.append(add);
   if(state.quick==="recent")recent.classList.add("active");if(state.quick==="all"&&state.view==="photos")all.classList.add("active");
 }
