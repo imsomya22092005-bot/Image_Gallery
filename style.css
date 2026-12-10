@@ -102,3 +102,6 @@
  .photo-card,.album-card,.gallery-section:not([hidden]),.feature-panel:not([hidden]),.viewer.open,.viewer-stage img,.details-panel,.toast.show,.drop-overlay.visible>div{animation:none!important}
  .photo-card.is-removing{animation:none!important;opacity:.5}
 }
+
+.viewer-stage img.photo-changing{animation:viewer-photo-arrive .32s cubic-bezier(.2,.7,.2,1) both}
+#viewer-favorite.heart-pop{animation:heart-pop .38s cubic-bezier(.2,.8,.2,1)}
