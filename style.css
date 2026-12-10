@@ -68,3 +68,37 @@
 #empty-trash{margin-left:auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--danger);font-size:9px}
 #empty-trash:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:520px){.trash-actions{align-items:flex-start;flex-direction:column;gap:6px}.trash-actions button{font-size:9px}}
+
+
+/* Fable motion system */
+@keyframes photo-arrive{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes page-arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes viewer-arrive{from{opacity:0}to{opacity:1}}
+@keyframes viewer-photo-arrive{from{opacity:0;transform:scale(.965)}to{opacity:1;transform:scale(1)}}
+@keyframes heart-pop{0%{transform:scale(1)}35%{transform:scale(1.45)}70%{transform:scale(.88)}100%{transform:scale(1)}}
+@keyframes card-leave{to{opacity:0;transform:scale(.92) translateY(8px);filter:blur(3px)}}
+@keyframes restore-glow{0%{box-shadow:0 0 0 0 var(--accent-soft)}50%{box-shadow:0 0 0 7px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
+.photo-card{animation:photo-arrive .48s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(min(var(--photo-index,0),12)*35ms)}
+.photo-card.is-removing{animation:card-leave .22s ease forwards;pointer-events:none}
+.photo-card.just-restored{animation:photo-arrive .45s ease both,restore-glow 1s ease .35s}
+.photo-favorite.heart-pop{animation:heart-pop .38s cubic-bezier(.2,.8,.2,1)}
+.gallery-section:not([hidden]),.feature-panel:not([hidden]){animation:page-arrive .32s ease both}
+.album-card{animation:photo-arrive .42s ease both;animation-delay:calc(min(var(--photo-index,0),8)*45ms)}
+.viewer.open{animation:viewer-arrive .22s ease both}
+.viewer-stage img{animation:viewer-photo-arrive .32s cubic-bezier(.2,.7,.2,1) both}
+.viewer-arrow,.viewer-actions button{transition:background .2s,transform .2s}
+.viewer-arrow:hover{transform:translateY(-50%) scale(1.06);background:#ffffff24}
+.viewer-actions button:hover,.viewer-close:hover{transform:scale(1.08);background:#ffffff25}
+.nav-item,.album-chip,.view-toggle,.icon-button,.upload-button,.secondary-button{transition:background .22s,color .22s,border-color .22s,transform .22s,box-shadow .22s}
+.nav-item:active,.album-chip:active,.upload-button:active,.view-toggle:active{transform:scale(.97)}
+.photo-thumb img{will-change:transform}
+.photo-thumb:active img{transform:scale(.97)}
+.details-panel{animation:page-arrive .22s ease both}
+.toast.show{animation:page-arrive .22s ease both}
+.drop-overlay.visible>div{animation:page-arrive .25s ease both}
+#empty-trash{transition:transform .2s,background .2s}
+#empty-trash:hover:not(:disabled){transform:translateY(-2px);background:var(--surface-2)}
+@media(prefers-reduced-motion:reduce){
+ .photo-card,.album-card,.gallery-section:not([hidden]),.feature-panel:not([hidden]),.viewer.open,.viewer-stage img,.details-panel,.toast.show,.drop-overlay.visible>div{animation:none!important}
+ .photo-card.is-removing{animation:none!important;opacity:.5}
+}
