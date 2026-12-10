@@ -19,7 +19,7 @@ const state = {
   photos:[...starterPhotos], view:"photos", quick:"all", query:"", sort:"newest",
   favorites:readStorage("gallery-favorites",[]), albums:readStorage("gallery-albums",["Camera","Screenshots","Downloads"]),
   selected:new Set(), selectionMode:false, currentIndex:0, layout:"grid", lastFocus:null,
-  theme:readStorage("gallery-theme","light"), activeAlbum:null
+  theme:readStorage("gallery-theme","light"), activeAlbum:null, isPlaying:false, slideshowTimer:null, duplicateGroups:[]
 };
 let toastTimer;
 
@@ -52,6 +52,15 @@ function createPhotoCard(photo,index){
   info.append(text,more);card.append(select,open,favorite,info);return card;
 }
 function render(){
+  const featureViews=["on-this-day","places","smart","duplicates","slideshow"];
+  const featurePanel=$("#feature-panel");
+  const isFeature=featureViews.includes(state.view);
+  featurePanel.hidden=!isFeature;
+  $("#gallery-section").hidden=isFeature;
+  $("#album-strip").hidden=isFeature;
+  $("#selection-bar").hidden=isFeature;
+  $(".view-tools").hidden=isFeature;
+  if(isFeature){renderFeaturePage();updateNavigation();$("#current-location").textContent=featureTitle(state.view);$("#footer-count").textContent=state.photos.length+" photos in your library";return;}
   const photos=getCurrentPhotos();grid.replaceChildren();
   if(state.view==="albums"&&!state.activeAlbum){renderAlbumOverview();return;}
   photos.forEach((photo,index)=>grid.append(createPhotoCard(photo,index)));
@@ -103,11 +112,11 @@ function renderAlbumChips(){
   if(state.quick==="recent")recent.classList.add("active");if(state.quick==="all"&&state.view==="photos")all.classList.add("active");
 }
 function makeChip(icon,label,action){const button=document.createElement("button");button.type="button";button.className="album-chip";const symbol=document.createElement("span");symbol.textContent=icon;button.append(symbol,document.createTextNode(label));button.addEventListener("click",action);return button;}
-function setView(view){state.view=view;state.activeAlbum=null;state.quick="all";state.selectionMode=false;state.selected.clear();render();$("#sidebar").classList.remove("open");}
+function setView(view){if(state.isPlaying)stopSlideshow();state.view=view;state.activeAlbum=null;state.quick="all";state.selectionMode=false;state.selected.clear();render();$("#sidebar").classList.remove("open");}
 function toggleFavorite(id){state.favorites=state.favorites.includes(id)?state.favorites.filter(item=>item!==id):[...state.favorites,id];writeStorage("gallery-favorites",state.favorites);render();if(viewer.classList.contains("open"))updateViewer();}
 function toggleSelection(id){if(state.selected.has(id))state.selected.delete(id);else state.selected.add(id);state.selectionMode=true;render();}
 function openViewer(id,showDetails=false){const photos=getCurrentPhotos();const index=photos.findIndex(photo=>photo.id===id);if(index<0)return;state.currentIndex=index;state.lastFocus=document.activeElement;updateViewer();viewer.classList.add("open");viewer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";if(showDetails)$("#details-panel").hidden=false;$("#viewer-close").focus();}
-function closeViewer(){viewer.classList.remove("open");viewer.setAttribute("aria-hidden","true");$("#details-panel").hidden=true;document.body.style.overflow="";if(state.lastFocus?.isConnected)state.lastFocus.focus();}
+function closeViewer(){stopSlideshow();viewer.classList.remove("open");viewer.setAttribute("aria-hidden","true");$("#details-panel").hidden=true;document.body.style.overflow="";if(state.lastFocus?.isConnected)state.lastFocus.focus();}
 function updateViewer(){
   const photo=getCurrentPhotos()[state.currentIndex];if(!photo)return;
   $("#viewer-image").src=photo.src;$("#viewer-image").alt=photo.name;$("#viewer-name").textContent=photo.name;$("#viewer-position").textContent=(state.currentIndex+1)+" of "+getCurrentPhotos().length;$("#viewer-caption").textContent=photo.album+" · "+formatDate(photo.date);
@@ -116,6 +125,100 @@ function updateViewer(){
   if(photo.width&&photo.height)$("#detail-dimensions").textContent=photo.width+" × "+photo.height+" px";else{$("#detail-dimensions").textContent="Loading…";const image=new Image();image.onload=()=>{$("#detail-dimensions").textContent=image.naturalWidth+" × "+image.naturalHeight+" px";};image.src=photo.src;}
 }
 function stepViewer(direction){const photos=getCurrentPhotos();if(!photos.length)return;state.currentIndex=(state.currentIndex+direction+photos.length)%photos.length;updateViewer();}
+function stopSlideshow(){if(state.slideshowTimer){clearInterval(state.slideshowTimer);state.slideshowTimer=null;}state.isPlaying=false;const button=$("#slideshow-toggle");if(button){button.textContent="▶";button.setAttribute("aria-label","Play slideshow");}}
+function startSlideshow(){
+  const photos=[...state.photos].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!photos.length){showToast("Add photos before starting a slideshow.");return;}
+  state.view="photos";state.activeAlbum=null;state.quick="all";state.query="";searchInput.value="";render();
+  openViewer(photos[0].id);state.isPlaying=true;$("#slideshow-toggle").textContent="Ⅱ";$("#slideshow-toggle").setAttribute("aria-label","Pause slideshow");
+  state.slideshowTimer=setInterval(()=>stepViewer(1),3500);
+}
+function toggleSlideshow(){
+  if(state.isPlaying){stopSlideshow();return;}
+  if(!viewer.classList.contains("open")){startSlideshow();return;}
+  state.isPlaying=true;$("#slideshow-toggle").textContent="Ⅱ";$("#slideshow-toggle").setAttribute("aria-label","Pause slideshow");
+  state.slideshowTimer=setInterval(()=>stepViewer(1),3500);
+}
+function featureTitle(view){return ({"on-this-day":"On this day",places:"Places",smart:"Smart collections",duplicates:"Duplicate finder",slideshow:"Slideshow"})[view]||"Fable";}
+function makeFeatureHeader(kicker,title,copy){return '<div class="feature-intro"><p class="eyebrow">'+kicker+'</p><h2>'+title+'</h2><p>'+copy+'</p></div>';}
+function renderFeaturePage(){
+  const panel=$("#feature-panel");panel.replaceChildren();
+  const heading=document.createElement("div");
+  const title=featureTitle(state.view);
+  $("#page-title").textContent=title+".";
+  $("#page-subtitle").textContent=({ "on-this-day":"A little look back at moments from this date.","places":"Your memories, gathered by the places you tag.","smart":"Collections suggested from your photo details.","duplicates":"Find photos that look almost the same.","slideshow":"Sit back and let your memories play."})[state.view];
+  $("#date-label").textContent="A LITTLE SOMETHING EXTRA";
+  const photos=state.photos;
+  if(state.view==="on-this-day"){
+    const today=new Date();const matches=photos.filter(p=>{const d=new Date(p.date+"T12:00:00");return d.getMonth()===today.getMonth()&&d.getDate()===today.getDate();});
+    panel.innerHTML=makeFeatureHeader("A MOMENT FROM THIS DATE","On this day","Photos added on this calendar date, across your library.")+
+      '<div class="feature-stat"><strong>'+matches.length+'</strong><span>matching memories</span><small>'+new Intl.DateTimeFormat("en",{month:"long",day:"numeric"}).format(today)+'</small></div><div class="feature-photo-grid" id="on-this-day-grid"></div>';
+    const target=$("#on-this-day-grid");matches.forEach(p=>target.append(createPhotoCard(p)));
+    if(!matches.length)target.innerHTML='<p class="feature-empty">No photos from this date yet. Add photos and Fable will look back here each year.</p>';
+  }
+  if(state.view==="places"){
+    panel.innerHTML=makeFeatureHeader("YOUR PERSONAL MAP","Places & memories","Add a place to any photo. Fable groups them here without guessing where you were.")+
+      '<div class="feature-toolbar"><span>'+photos.filter(p=>p.place).length+' photos with places</span><span>Location tags are stored in this browser.</span></div><div class="place-list" id="place-list"></div>';
+    const list=$("#place-list");
+    photos.forEach(photo=>{
+      const row=document.createElement("div");row.className="place-row";
+      const img=document.createElement("img");img.src=photo.src;img.alt="";
+      const info=document.createElement("div");info.className="place-info";const name=document.createElement("strong");name.textContent=photo.name;const place=document.createElement("span");place.textContent=photo.place||"No place added";info.append(name,place);
+      const edit=document.createElement("button");edit.className="secondary-button";edit.textContent=photo.place?"Edit place":"Add place";
+      edit.addEventListener("click",()=>{const value=prompt("Where was this photo taken?",photo.place||"");if(value===null)return;photo.place=value.trim();const saved=readStorage("gallery-places",{});if(photo.place)saved[photo.id]=photo.place;else delete saved[photo.id];writeStorage("gallery-places",saved);renderFeaturePage();});
+      row.append(img,info,edit);list.append(row);
+    });
+    const saved=readStorage("gallery-places",{});
+    photos.forEach(p=>{if(saved[p.id])p.place=saved[p.id];});
+  }
+  if(state.view==="smart"){
+    const groups=[
+      ["Screenshots",p=>p.album==="Screenshots"||/screenshot|screen.?shot/i.test(p.name),"▣"],
+      ["Portraits",p=>p.width&&p.height&&p.height>p.width,"▤"],
+      ["Landscapes",p=>p.width&&p.height&&p.width>p.height,"▧"],
+      ["Square photos",p=>p.width&&p.height&&p.width===p.height,"□"],
+      ["Other photos",p=>p.album!=="Screenshots"&&!(p.width&&p.height),"✧"]
+    ];
+    panel.innerHTML=makeFeatureHeader("AUTOMATICALLY SORTED","Smart collections","Fable uses file names, albums and image dimensions to suggest useful groups. No AI or cloud upload.")+
+      '<div class="smart-grid" id="smart-grid"></div>';
+    const grid=$("#smart-grid");
+    groups.forEach(([name,test,icon])=>{const items=photos.filter(test);const card=document.createElement("button");card.className="smart-card";card.type="button";const symbol=document.createElement("span");symbol.textContent=icon;const strong=document.createElement("strong");strong.textContent=name;const count=document.createElement("small");count.textContent=items.length+" photos";card.append(symbol,strong,count);card.addEventListener("click",()=>{state.view="photos";state.activeAlbum=null;state.quick="all";state.query="";render();grid.hidden=true;const section=$("#gallery-section");section.scrollIntoView({behavior:"smooth"});showToast(name+": "+items.length+" matching photos. Add/import images to improve sorting.");});grid.append(card);});
+    const note=document.createElement("p");note.className="feature-note";note.textContent="Portrait and landscape groups become more accurate after Fable reads dimensions from an uploaded photo or when you open its details.";panel.append(note);
+  }
+  if(state.view==="duplicates"){
+    panel.innerHTML=makeFeatureHeader("CLEAN UP YOUR LIBRARY","Duplicate finder","Scan local photo pixels for visually similar images. Images stay in your browser.")+
+      '<div class="duplicate-actions"><button class="upload-button" id="scan-duplicates">Scan my photos</button><span id="scan-status">Ready to scan '+photos.length+' photos.</span></div><div id="duplicate-results" class="duplicate-results"></div>';
+    $("#scan-duplicates").addEventListener("click",scanDuplicates);
+    if(state.duplicateGroups.length)renderDuplicateGroups();
+  }
+  if(state.view==="slideshow"){
+    panel.innerHTML=makeFeatureHeader("TAKE A LITTLE BREAK","Your memories, in motion","A calm, hands-free slideshow with a new photo every few seconds.")+
+      '<div class="slideshow-preview"><div class="slideshow-stack"><span>f.</span><strong>Fable memories</strong><small>'+photos.length+' photos ready to play</small></div><div class="slideshow-controls"><button class="upload-button" id="start-slideshow">▷ Start slideshow</button><span>3.5 seconds per photo · Use arrow keys to navigate</span></div></div>';
+    $("#start-slideshow").addEventListener("click",startSlideshow);
+  }
+}
+function imageHash(photo){
+  return new Promise(resolve=>{
+    const img=new Image();img.crossOrigin="anonymous";
+    img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=8;canvas.height=8;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,8,8);const data=ctx.getImageData(0,0,8,8).data;const values=[];for(let i=0;i<data.length;i+=4)values.push((data[i]+data[i+1]+data[i+2])/3);const avg=values.reduce((a,b)=>a+b,0)/values.length;resolve({id:photo.id,hash:values.map(v=>v>=avg?"1":"0").join(""),photo});}catch(e){resolve(null);}};
+    img.onerror=()=>resolve(null);img.src=photo.src;
+  });
+}
+function hashDistance(a,b){let count=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])count++;return count;}
+async function scanDuplicates(){
+  const status=$("#scan-status");const button=$("#scan-duplicates");button.disabled=true;state.duplicateGroups=[];
+  status.textContent="Comparing image previews…";
+  const hashes=(await Promise.all(state.photos.map(imageHash))).filter(Boolean);const used=new Set();const groups=[];
+  for(let i=0;i<hashes.length;i++){if(used.has(hashes[i].id))continue;const group=[hashes[i]];for(let j=i+1;j<hashes.length;j++){if(!used.has(hashes[j].id)&&hashDistance(hashes[i].hash,hashes[j].hash)<=5){group.push(hashes[j]);used.add(hashes[j].id);}}if(group.length>1){used.add(hashes[i].id);groups.push(group);}}
+  state.duplicateGroups=groups;button.disabled=false;status.textContent=hashes.length+" images scanned · "+groups.length+" possible duplicate groups.";
+  renderDuplicateGroups();
+  if(!hashes.length)status.textContent="The browser could not read these images for comparison. Try locally uploaded photos.";
+}
+function renderDuplicateGroups(){
+  const target=$("#duplicate-results");if(!target)return;target.replaceChildren();
+  if(!state.duplicateGroups.length){target.innerHTML='<p class="feature-empty">No similar images found yet. Upload a few photos (including a copy or resized version) and scan again.</p>';return;}
+  state.duplicateGroups.forEach((group,index)=>{const section=document.createElement("section");section.className="duplicate-group";const heading=document.createElement("h3");heading.textContent="Possible matches · Group "+(index+1);const row=document.createElement("div");row.className="duplicate-thumbs";group.forEach(item=>{const figure=document.createElement("figure");const img=document.createElement("img");img.src=item.photo.src;img.alt=item.photo.name;const cap=document.createElement("figcaption");cap.textContent=item.photo.name;figure.append(img,cap);row.append(figure);});section.append(heading,row);target.append(section);});
+}
 function addFiles(fileList){
   const files=[...fileList];const accepted=files.filter(file=>file.type.startsWith("image/"));const rejected=files.length-accepted.length;
   accepted.forEach(file=>{const src=URL.createObjectURL(file);const photo={id:"upload-"+crypto.randomUUID(),name:file.name,src,date:new Date().toISOString().slice(0,10),size:file.size,type:file.type,album:"Camera",demo:false,objectUrl:true};const image=new Image();image.onload=()=>{photo.width=image.naturalWidth;photo.height=image.naturalHeight;};image.src=src;state.photos.unshift(photo);});
@@ -147,11 +250,13 @@ $("#add-to-album").addEventListener("click",()=>{if(!state.selected.size){showTo
 $("#theme-toggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";writeStorage("gallery-theme",state.theme);applyTheme();});
 $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 document.querySelectorAll(".view-toggle").forEach(button=>button.addEventListener("click",()=>{state.layout=button.dataset.layout;document.querySelectorAll(".view-toggle").forEach(item=>{item.classList.toggle("active",item===button);item.setAttribute("aria-pressed",String(item===button));});render();}));
-$("#viewer-close").addEventListener("click",closeViewer);$("#viewer-prev").addEventListener("click",()=>stepViewer(-1));$("#viewer-next").addEventListener("click",()=>stepViewer(1));
+$("#viewer-close").addEventListener("click",closeViewer);$("#slideshow-toggle").addEventListener("click",toggleSlideshow);$("#viewer-prev").addEventListener("click",()=>stepViewer(-1));$("#viewer-next").addEventListener("click",()=>stepViewer(1));
 $("#viewer-favorite").addEventListener("click",()=>{const photo=getCurrentPhotos()[state.currentIndex];if(photo)toggleFavorite(photo.id);});
 $("#viewer-details-toggle").addEventListener("click",()=>{$("#details-panel").hidden=!$("#details-panel").hidden;});
 $("#details-close").addEventListener("click",()=>{$("#details-panel").hidden=true;});
 $("#viewer-delete").addEventListener("click",()=>{const photo=getCurrentPhotos()[state.currentIndex];if(photo&&confirm("Delete "+photo.name+"?"))deletePhotos([photo.id]);});
 $("#album-form").addEventListener("submit",createAlbum);
 document.addEventListener("keydown",event=>{if(viewer.classList.contains("open")){if(event.key==="Escape")closeViewer();if(event.key==="ArrowRight")stepViewer(1);if(event.key==="ArrowLeft")stepViewer(-1);}else if(event.key==="Escape"){$("#sidebar").classList.remove("open");}});
+const storedPlaces=readStorage("gallery-places",{});
+state.photos.forEach(photo=>{if(storedPlaces[photo.id])photo.place=storedPlaces[photo.id];});
 setupDropZone();applyTheme();render();
