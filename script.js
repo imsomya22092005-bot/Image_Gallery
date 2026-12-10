@@ -52,7 +52,9 @@ function createPhotoCard(photo,index){
   info.append(text,more);card.append(select,open,favorite,info);return card;
 }
 function render(){
-  const photos=getCurrentPhotos();grid.replaceChildren();photos.forEach((photo,index)=>grid.append(createPhotoCard(photo,index)));
+  const photos=getCurrentPhotos();grid.replaceChildren();
+  if(state.view==="albums"&&!state.activeAlbum){renderAlbumOverview();return;}
+  photos.forEach((photo,index)=>grid.append(createPhotoCard(photo,index)));
   grid.classList.toggle("list-view",state.layout==="list");document.body.classList.toggle("selection-mode",state.selectionMode);
   $("#empty-state").hidden=photos.length>0;grid.hidden=photos.length===0;
   $("#visible-count").textContent=photos.length+" "+(photos.length===1?"item":"items");
@@ -69,6 +71,27 @@ function render(){
   updateNavigation();renderAlbumChips();
   $("#empty-title").textContent=state.view==="favorites"?"Nothing saved just yet.":state.view==="albums"?"This album is empty.":"Your gallery is waiting.";
   $("#empty-copy").textContent=state.view==="favorites"?"Tap the heart on a photo to keep it here.":"Add a few photos to start collecting your moments here.";
+}
+function renderAlbumOverview(){
+  grid.classList.remove("list-view");grid.hidden=false;$("#empty-state").hidden=true;
+  const cards=state.albums.map(album=>{
+    const albumPhotos=state.photos.filter(photo=>photo.album===album);
+    const card=document.createElement("button");card.type="button";card.className="album-card";
+    const cover=document.createElement("div");cover.className="album-cover";
+    if(albumPhotos[0]){const image=document.createElement("img");image.src=albumPhotos[0].src;image.alt="";cover.append(image);}else{cover.textContent="▤";}
+    const title=document.createElement("strong");title.textContent=album;
+    const count=document.createElement("span");count.textContent=albumPhotos.length+" items";
+    const info=document.createElement("div");info.className="album-card-info";info.append(title,count);
+    card.append(cover,info);card.addEventListener("click",()=>{state.activeAlbum=album;render();});return card;
+  });
+  cards.forEach(card=>grid.append(card));
+  $("#group-title").textContent="Your albums";$("#visible-count").textContent=state.albums.length+" albums";
+  $("#page-title").innerHTML="Your albums<span>.</span>";$("#current-location").textContent="Albums";
+  $("#page-subtitle").textContent="Collections for the things you want to keep together.";
+  $("#footer-count").textContent=state.albums.length+" albums";$("#selection-bar").hidden=true;
+  $("#select-mode").setAttribute("aria-pressed","false");updateNavigation();renderAlbumChips();
+  $("#empty-state").hidden=state.albums.length>0;grid.hidden=state.albums.length===0;
+  $("#empty-title").textContent="No albums yet.";$("#empty-copy").textContent="Create an album to start organizing your photos.";
 }
 function updateNavigation(){document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.view===state.view));document.querySelectorAll("[data-quick]").forEach(button=>button.classList.toggle("active",button.dataset.quick===state.quick));}
 function renderAlbumChips(){
