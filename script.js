@@ -19,7 +19,7 @@ const state = {
   photos:[...starterPhotos], view:"photos", quick:"all", query:"", sort:"newest",
   favorites:readStorage("gallery-favorites",[]), albums:readStorage("gallery-albums",["Camera","Screenshots","Downloads"]),
   selected:new Set(), selectionMode:false, currentIndex:0, layout:"grid", lastFocus:null,
-  theme:readStorage("gallery-theme","light"), activeAlbum:null, isPlaying:false, slideshowTimer:null, duplicateGroups:[]
+  theme:readStorage("gallery-theme","light"), activeAlbum:null, smartCategory:null, isPlaying:false, slideshowTimer:null, duplicateGroups:[]
 };
 let toastTimer;
 
@@ -35,6 +35,7 @@ function getCurrentPhotos(){
   if(state.quick==="recent")list=list.filter(photo=>!photo.demo);
   if(state.quick==="screenshots")list=list.filter(photo=>photo.album==="Screenshots");
   if(state.query){const query=state.query.toLowerCase();list=list.filter(photo=>photo.name.toLowerCase().includes(query)||photo.album.toLowerCase().includes(query));}
+  if(state.smartCategory){const category=state.smartCategory;list=list.filter(photo=>{if(category==="Screenshots")return photo.album==="Screenshots"||photo.name.toLowerCase().includes("screenshot");if(category==="Portraits")return photo.width>0&&photo.height>photo.width;if(category==="Landscapes")return photo.width>photo.height;if(category==="Square photos")return photo.width>0&&photo.width===photo.height;return photo.album!=="Screenshots"&&(!photo.width||!photo.height);});}
   if(state.sort==="newest")list.sort((a,b)=>b.date.localeCompare(a.date));
   if(state.sort==="oldest")list.sort((a,b)=>a.date.localeCompare(b.date));
   if(state.sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
@@ -112,7 +113,7 @@ function renderAlbumChips(){
   if(state.quick==="recent")recent.classList.add("active");if(state.quick==="all"&&state.view==="photos")all.classList.add("active");
 }
 function makeChip(icon,label,action){const button=document.createElement("button");button.type="button";button.className="album-chip";const symbol=document.createElement("span");symbol.textContent=icon;button.append(symbol,document.createTextNode(label));button.addEventListener("click",action);return button;}
-function setView(view){if(state.isPlaying)stopSlideshow();state.view=view;state.activeAlbum=null;state.quick="all";state.selectionMode=false;state.selected.clear();render();$("#sidebar").classList.remove("open");}
+function setView(view){if(state.isPlaying)stopSlideshow();state.smartCategory=null;state.view=view;state.activeAlbum=null;state.quick="all";state.selectionMode=false;state.selected.clear();render();$("#sidebar").classList.remove("open");}
 function toggleFavorite(id){state.favorites=state.favorites.includes(id)?state.favorites.filter(item=>item!==id):[...state.favorites,id];writeStorage("gallery-favorites",state.favorites);render();if(viewer.classList.contains("open"))updateViewer();}
 function toggleSelection(id){if(state.selected.has(id))state.selected.delete(id);else state.selected.add(id);state.selectionMode=true;render();}
 function openViewer(id,showDetails=false){const photos=getCurrentPhotos();const index=photos.findIndex(photo=>photo.id===id);if(index<0)return;state.currentIndex=index;state.lastFocus=document.activeElement;updateViewer();viewer.classList.add("open");viewer.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";if(showDetails)$("#details-panel").hidden=false;$("#viewer-close").focus();}
@@ -182,7 +183,7 @@ function renderFeaturePage(){
     panel.innerHTML=makeFeatureHeader("AUTOMATICALLY SORTED","Smart collections","Fable uses file names, albums and image dimensions to suggest useful groups. No AI or cloud upload.")+
       '<div class="smart-grid" id="smart-grid"></div>';
     const grid=$("#smart-grid");
-    groups.forEach(([name,test,icon])=>{const items=photos.filter(test);const card=document.createElement("button");card.className="smart-card";card.type="button";const symbol=document.createElement("span");symbol.textContent=icon;const strong=document.createElement("strong");strong.textContent=name;const count=document.createElement("small");count.textContent=items.length+" photos";card.append(symbol,strong,count);card.addEventListener("click",()=>{state.view="photos";state.activeAlbum=null;state.quick="all";state.query="";render();grid.hidden=true;const section=$("#gallery-section");section.scrollIntoView({behavior:"smooth"});showToast(name+": "+items.length+" matching photos. Add/import images to improve sorting.");});grid.append(card);});
+    groups.forEach(([name,test,icon])=>{const items=photos.filter(test);const card=document.createElement("button");card.className="smart-card";card.type="button";const symbol=document.createElement("span");symbol.textContent=icon;const strong=document.createElement("strong");strong.textContent=name;const count=document.createElement("small");count.textContent=items.length+" photos";card.append(symbol,strong,count);card.addEventListener("click",()=>{state.smartCategory=name;state.view="photos";state.activeAlbum=null;state.quick="all";state.query="";searchInput.value="";render();showToast(name+": "+getCurrentPhotos().length+" matching photos.");});grid.append(card);});
     const note=document.createElement("p");note.className="feature-note";note.textContent="Portrait and landscape groups become more accurate after Fable reads dimensions from an uploaded photo or when you open its details.";panel.append(note);
   }
   if(state.view==="duplicates"){
