@@ -3,105 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f3f0e8">
-  <meta name="description" content="An editorial collection of places, people and little moments worth remembering.">
-  <title>Still / Seen — A visual journal</title>
+  <meta name="theme-color" content="#f7f4ec">
+  <meta name="description" content="A clean, responsive photo gallery built with HTML, CSS and JavaScript.">
+  <title>Gallery — Your moments, together</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="wordmark" href="#" aria-label="Still Seen home">still<span>/</span>seen<span class="wordmark-dot">.</span></a>
-    <p class="topbar-note">A VISUAL JOURNAL <span>—</span> VOL. 01</p>
-    <a class="topbar-link" href="#collection">EXPLORE THE EDITION <span>↘</span></a>
-  </header>
-
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-line"></span> THE ART OF NOTICING</p>
-        <h1 id="hero-title">Some things<br>deserve a <em>second</em><br>look<span class="hero-period">.</span></h1>
-        <div class="hero-bottom">
-          <p>A visual collection of faraway places, familiar faces and the beautiful in-between.</p>
-          <a class="round-link" href="#collection" aria-label="Explore the photo collection">↓</a>
-        </div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Gallery home"><span class="brand-mark">g.</span><span>gallery</span></a>
+      <p class="nav-label">LIBRARY</p>
+      <nav class="main-nav" aria-label="Gallery navigation">
+        <button class="nav-item active" data-view="photos"><span class="nav-icon">▦</span> Photos <span class="nav-count" id="photo-nav-count">08</span></button>
+        <button class="nav-item" data-view="albums"><span class="nav-icon">▤</span> Albums</button>
+        <button class="nav-item" data-view="favorites"><span class="nav-icon">♡</span> Favorites <span class="nav-count" id="favorite-nav-count">0</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="storage-note"><span class="storage-icon">✳</span><div><strong>Your little archive</strong><p>A place for the moments you keep.</p></div></div>
+        <button class="theme-toggle" id="theme-toggle" aria-label="Switch color theme"><span>◐</span><span id="theme-label">Dark appearance</span></button>
       </div>
-      <div class="hero-art">
-        <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1400&q=90" alt="Quiet mountain lake reflecting the surrounding landscape">
-        <span class="image-index">FIG. 001 <i></i> LANDSCAPES</span>
-        <span class="hero-stamp">LOOK<br>CLOSER<span>✳</span></span>
-      </div>
-      <span class="vertical-note">COLLECTED MOMENTS · 2026</span>
-    </section>
+    </aside>
 
-    <section class="collection" id="collection" aria-labelledby="collection-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">THE PHOTO ARCHIVE <span class="heading-number">/ 01—09</span></p>
-          <h2 id="collection-title">The collection<span>.</span></h2>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-brand" id="mobile-menu" aria-label="Open navigation">☰ <span>gallery</span></button>
+        <div class="breadcrumb"><span>Library</span><span class="crumb-slash">/</span><strong id="current-location">Photos</strong></div>
+        <div class="top-actions">
+          <label class="search-field"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Search your photos..." aria-label="Search photos"></label>
+          <button class="icon-button" id="select-mode" aria-pressed="false" title="Select photos" aria-label="Select photos">☑</button>
+          <button class="upload-button" id="upload-trigger"><span>＋</span> Add photos</button>
+          <input id="file-input" type="file" accept="image/*" multiple hidden>
         </div>
-        <p class="section-aside">Not everything needs a caption.<br>But everything has a story.</p>
-      </div>
+      </header>
 
-      <div class="controls">
-        <div class="filter-list" role="group" aria-label="Filter photos by category">
-          <button class="filter-btn is-active" data-filter="all" aria-pressed="true">Everything <span>09</span></button>
-          <button class="filter-btn" data-filter="nature" aria-pressed="false">Nature</button>
-          <button class="filter-btn" data-filter="places" aria-pressed="false">Places</button>
-          <button class="filter-btn" data-filter="people" aria-pressed="false">People</button>
-        </div>
-        <div class="tools">
-          <label class="search-box">
-            <span aria-hidden="true">⌕</span>
-            <input id="search-input" type="search" placeholder="Find a moment..." aria-label="Search photos">
-          </label>
-          <label class="sort-control">
-            <span class="sr-only">Sort photos</span>
-            <select id="sort-select" aria-label="Sort photos">
-              <option value="featured">Featured</option>
-              <option value="az">Title A—Z</option>
-              <option value="za">Title Z—A</option>
-            </select>
-          </label>
-          <button class="favorites-toggle" id="favorites-toggle" aria-pressed="false">♡ <span>Saved</span></button>
-        </div>
-      </div>
+      <section class="welcome-row">
+        <div><p class="eyebrow" id="date-label">YOUR PERSONAL SPACE</p><h1 id="page-title">All photos<span>.</span></h1><p class="page-subtitle" id="page-subtitle">Every little moment, in one place.</p></div>
+        <div class="view-tools"><label class="sort-label" for="sort-select">Sort by</label><select id="sort-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name</option></select><button class="view-toggle active" data-layout="grid" aria-label="Grid view" aria-pressed="true">▦</button><button class="view-toggle" data-layout="list" aria-label="List view" aria-pressed="false">☷</button></div>
+      </section>
 
-      <div class="result-line"><p id="result-count" aria-live="polite">Showing 09 photographs</p><p>CLICK A FRAME TO OPEN <span>↗</span></p></div>
-      <div class="gallery-grid" id="gallery-grid" aria-live="polite"></div>
-      <p class="empty-state" id="empty-state" hidden>No moments found. Try another search or category.</p>
-    </section>
+      <section class="album-strip" id="album-strip" aria-label="Quick albums">
+        <button class="album-chip active" data-quick="all"><span>▦</span> All items</button>
+        <button class="album-chip" data-quick="recent"><span>◷</span> Recently added</button>
+        <button class="album-chip" data-quick="screenshots"><span>▣</span> Screenshots</button>
+      </section>
 
-    <section class="closing-note">
-      <span class="closing-mark">“</span>
-      <p>There is beauty in paying<br><em>attention.</em></p>
-      <span class="closing-caption">END OF THIS EDITION <i></i> THANK YOU FOR LOOKING</span>
-    </section>
-  </main>
+      <section class="selection-bar" id="selection-bar" hidden>
+        <span id="selected-count">0 selected</span>
+        <div><button id="add-to-album">Add to album</button><button class="danger-text" id="delete-selected">Delete</button><button id="cancel-selection">Cancel</button></div>
+      </section>
 
-  <footer class="footer">
-    <a class="wordmark" href="#">still<span>/</span>seen<span class="wordmark-dot">.</span></a>
-    <p>A LITTLE SPACE TO SLOW DOWN.</p>
-    <a href="#collection">BACK TO THE PHOTOS ↑</a>
-  </footer>
-
-  <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox-backdrop" id="lightbox-backdrop" aria-label="Close photo viewer"></button>
-    <div class="lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
-      <button class="lightbox-close" id="close-lightbox" aria-label="Close viewer">×</button>
-      <button class="lightbox-arrow previous" id="previous-photo" aria-label="Previous photo">←</button>
-      <figure class="lightbox-figure">
-        <div class="lightbox-image-wrap"><img id="lightbox-image" src="" alt=""></div>
-        <figcaption>
-          <div><p class="lightbox-category" id="lightbox-category"></p><h2 id="lightbox-title"></h2><p class="lightbox-description" id="lightbox-description"></p></div>
-          <span class="lightbox-counter" id="lightbox-counter"></span>
-        </figcaption>
-      </figure>
-      <button class="lightbox-arrow next" id="next-photo" aria-label="Next photo">→</button>
-    </div>
+      <section class="gallery-section" aria-label="Photo library">
+        <div class="date-group-heading"><h2 id="group-title">Recently added</h2><span id="visible-count">8 items</span></div>
+        <div class="photo-grid" id="photo-grid"></div>
+        <div class="empty-state" id="empty-state" hidden><div class="empty-icon">▧</div><h2 id="empty-title">Your gallery is waiting.</h2><p id="empty-copy">Add a few photos to start collecting your moments here.</p><button class="upload-button" id="empty-upload">＋ Add your first photos</button></div>
+      </section>
+      <footer class="main-footer"><span>Made for the moments that matter.</span><span id="footer-count">8 photos in your library</span></footer>
+    </main>
   </div>
+
+  <div class="drop-overlay" id="drop-overlay"><div><span>＋</span><h2>Drop your photos here</h2><p>Images will be added to your gallery.</p></div></div>
+
+  <div class="viewer" id="viewer" aria-hidden="true">
+    <div class="viewer-top"><button class="viewer-close" id="viewer-close" aria-label="Close photo viewer">×</button><div class="viewer-file"><strong id="viewer-name">Photo name</strong><span id="viewer-position">1 of 8</span></div><div class="viewer-actions"><button id="viewer-favorite" aria-label="Add to favorites">♡</button><button id="viewer-details-toggle" aria-label="Show photo details">ⓘ</button><button id="viewer-delete" aria-label="Delete photo">⌫</button></div></div>
+    <button class="viewer-arrow viewer-prev" id="viewer-prev" aria-label="Previous photo">‹</button>
+    <figure class="viewer-stage"><img id="viewer-image" src="" alt=""><figcaption id="viewer-caption"></figcaption></figure>
+    <button class="viewer-arrow viewer-next" id="viewer-next" aria-label="Next photo">›</button>
+    <aside class="details-panel" id="details-panel" hidden><div class="details-heading"><strong>Photo information</strong><button id="details-close" aria-label="Close details">×</button></div><dl><dt>File name</dt><dd id="detail-name">—</dd><dt>Date added</dt><dd id="detail-date">—</dd><dt>Dimensions</dt><dd id="detail-dimensions">—</dd><dt>File size</dt><dd id="detail-size">—</dd><dt>File type</dt><dd id="detail-type">—</dd></dl></aside>
+  </div>
+
+  <dialog class="app-dialog" id="album-dialog">
+    <form method="dialog" id="album-form"><button class="dialog-close" value="cancel" aria-label="Close">×</button><p class="eyebrow">MAKE A COLLECTION</p><h2>Create an album</h2><label for="album-name">Album name</label><input id="album-name" name="albumName" maxlength="32" placeholder="e.g. Weekend away" required><p class="dialog-hint">Give this collection a name you'll remember.</p><div class="dialog-actions"><button class="secondary-button" value="cancel">Cancel</button><button class="upload-button" id="create-album" value="default">Create album</button></div></form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
