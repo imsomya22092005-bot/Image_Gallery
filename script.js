@@ -404,4 +404,4 @@ async function initializeFable(){
   [...state.photos,...state.deletedPhotos].forEach(photo=>{if(storedPlaces[photo.id])photo.place=storedPlaces[photo.id];});
   setupDropZone();applyTheme();render();
 }
-initializeFable();setupDropZone();applyTheme();render();
+initializeFable();
