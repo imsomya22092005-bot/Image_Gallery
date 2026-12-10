@@ -57,7 +57,7 @@ function render(){
   const featurePanel=$("#feature-panel");
   const isFeature=featureViews.includes(state.view);
   featurePanel.hidden=!isFeature;
-  $("#gallery-section").hidden=isFeature;
+  $(".gallery-section").hidden=isFeature;
   $("#album-strip").hidden=isFeature;
   $("#selection-bar").hidden=isFeature;
   $(".view-tools").hidden=isFeature;
