@@ -179,7 +179,7 @@ function permanentlyDeletePhotos(ids){
   render();showToast(ids.length+" photo"+(ids.length===1?"":"s")+" permanently deleted.");
 }
 
-function updateNavigation(){document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.view===state.view));document.querySelectorAll("[data-quick]").forEach(button=>button.classList.toggle("active",button.dataset.quick===state.quick));}
+function updateNavigation(){$("#trash-nav-count").textContent=String(state.deletedPhotos.length);document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.view===state.view));document.querySelectorAll("[data-quick]").forEach(button=>button.classList.toggle("active",button.dataset.quick===state.quick));}
 function renderAlbumChips(){
   const strip=$("#album-strip");strip.replaceChildren();
   const all=makeChip("▦","All items",()=>{state.view="photos";state.activeAlbum=null;state.smartCategory=null;state.quick="all";render();});strip.append(all);
