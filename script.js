@@ -50,6 +50,50 @@ let toastTimer;
 
 function readStorage(key,fallback){try{const value=JSON.parse(localStorage.getItem(key));return value ?? fallback;}catch(error){return fallback;}}
 function writeStorage(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(error){showToast("Browser storage is full. Some changes may not be saved.");}}
+
+const DB_NAME="FableDB";
+const DB_VERSION=1;
+let galleryDB=null;
+function openGalleryDB(){
+  return new Promise((resolve,reject)=>{
+    if(!("indexedDB" in window)){reject(new Error("IndexedDB is not available in this browser."));return;}
+    const request=indexedDB.open(DB_NAME,DB_VERSION);
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("photos"))db.createObjectStore("photos",{keyPath:"id"});};
+    request.onsuccess=()=>{galleryDB=request.result;galleryDB.onversionchange=()=>galleryDB.close();resolve(galleryDB);};
+    request.onerror=()=>reject(request.error||new Error("Could not open the photo library."));
+  });
+}
+function runPhotoTransaction(mode,action){
+  return new Promise((resolve,reject)=>{
+    if(!galleryDB){reject(new Error("Photo storage is not ready."));return;}
+    const transaction=galleryDB.transaction("photos",mode);
+    const store=transaction.objectStore("photos");
+    let request;
+    try{request=action(store);}catch(error){reject(error);return;}
+    transaction.oncomplete=()=>resolve(request?.result);
+    transaction.onerror=()=>reject(transaction.error||new Error("Photo storage failed."));
+    transaction.onabort=()=>reject(transaction.error||new Error("Photo storage was interrupted."));
+  });
+}
+function savePhotoRecord(photo){
+  if(photo.demo)return Promise.resolve();
+  const record={id:photo.id,name:photo.name,date:photo.date,size:photo.size,type:photo.type,album:photo.album,width:photo.width||0,height:photo.height||0,blob:photo.file||photo.blob,deletedAt:photo.deletedAt||null,place:photo.place||""};
+  if(!record.blob)return Promise.reject(new Error("The original image file is unavailable."));
+  return runPhotoTransaction("readwrite",store=>store.put(record));
+}
+function removePhotoRecord(id){return runPhotoTransaction("readwrite",store=>store.delete(id));}
+function getAllPhotoRecords(){return runPhotoTransaction("readonly",store=>store.getAll());}
+async function loadSavedPhotos(){
+  const records=await getAllPhotoRecords();
+  for(const record of records||[]){
+    if(record.deletedAt&&Date.now()-record.deletedAt>=30*24*60*60*1000){await removePhotoRecord(record.id);continue;}
+    const src=URL.createObjectURL(record.blob);
+    const photo={...record,src,blob:record.blob,objectUrl:true,demo:false};
+    delete photo.deletedAt;
+    if(record.deletedAt)state.deletedPhotos.push({...photo,deletedAt:record.deletedAt});
+    else state.photos.push(photo);
+  }
+}
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2400);}
 function formatDate(value){return new Intl.DateTimeFormat("en",{day:"numeric",month:"short",year:"numeric"}).format(new Date(value+"T12:00:00"));}
 function formatSize(bytes){if(!bytes)return "Sample image";const units=["B","KB","MB","GB"];const index=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),3);return (bytes/1024**index).toFixed(index?1:0)+" "+units[index];}
@@ -161,13 +205,19 @@ function renderTrash(){
   $(".date-group-heading").append(empty);
   updateNavigation();
 }
-function restorePhoto(id){
+async function restorePhoto(id){
   const photo=state.deletedPhotos.find(item=>item.id===id);if(!photo)return;
+  const restored={...photo,justRestored:true};delete restored.deletedAt;
+  try{if(!restored.demo)await savePhotoRecord(restored);}
+  catch(error){showToast("Could not restore this photo. Please try again.");return;}
   state.deletedPhotos=state.deletedPhotos.filter(item=>item.id!==id);
-  const restored={...photo,justRestored:true};delete restored.deletedAt;state.photos.push(restored);saveTrash();render();showToast("Photo restored to "+photo.album+".");
+  state.photos.push(restored);saveTrash();render();showToast("Photo restored to "+photo.album+".");
 }
-function permanentlyDeletePhotos(ids){
+async function permanentlyDeletePhotos(ids){
   const idSet=new Set(ids);
+  const targets=state.deletedPhotos.filter(photo=>idSet.has(photo.id));
+  try{await Promise.all(targets.filter(photo=>!photo.demo).map(photo=>removePhotoRecord(photo.id)));}
+  catch(error){showToast("Could not permanently delete every photo. Please try again.");return;}
   state.deletedPhotos=state.deletedPhotos.filter(photo=>{
     if(!idSet.has(photo.id))return true;
     if(photo.objectUrl)URL.revokeObjectURL(photo.src);
@@ -296,18 +346,28 @@ function renderDuplicateGroups(){
   if(!state.duplicateGroups.length){target.innerHTML='<p class="feature-empty">No similar images found yet. Upload a few photos (including a copy or resized version) and scan again.</p>';return;}
   state.duplicateGroups.forEach((group,index)=>{const section=document.createElement("section");section.className="duplicate-group";const heading=document.createElement("h3");heading.textContent="Possible matches · Group "+(index+1);const row=document.createElement("div");row.className="duplicate-thumbs";group.forEach(item=>{const figure=document.createElement("figure");const img=document.createElement("img");img.src=item.photo.src;img.alt=item.photo.name;const cap=document.createElement("figcaption");cap.textContent=item.photo.name;figure.append(img,cap);row.append(figure);});section.append(heading,row);target.append(section);});
 }
-function addFiles(fileList){
+async function addFiles(fileList){
   const files=[...fileList];const accepted=files.filter(file=>file.type.startsWith("image/"));const rejected=files.length-accepted.length;
-  accepted.forEach(file=>{const src=URL.createObjectURL(file);const photo={id:"upload-"+crypto.randomUUID(),name:file.name,src,date:new Date().toISOString().slice(0,10),size:file.size,type:file.type,album:"Camera",demo:false,objectUrl:true};const image=new Image();image.onload=()=>{photo.width=image.naturalWidth;photo.height=image.naturalHeight;};image.src=src;state.photos.unshift(photo);});
-  if(accepted.length){state.view="photos";state.activeAlbum=null;state.quick="all";state.query="";searchInput.value="";render();showToast(accepted.length+" photo"+(accepted.length===1?"":"s")+" added to this session.");}
+  const saved=[];
+  for(const file of accepted){
+    const src=URL.createObjectURL(file);
+    const photo={id:"upload-"+crypto.randomUUID(),name:file.name,src,date:new Date().toISOString().slice(0,10),size:file.size,type:file.type,album:"Camera",demo:false,objectUrl:true,file};
+    const image=new Image();
+    image.onload=()=>{photo.width=image.naturalWidth;photo.height=image.naturalHeight;savePhotoRecord(photo).catch(()=>showToast("Photo saved, but its dimensions could not be updated."));};
+    image.src=src;
+    try{await savePhotoRecord(photo);saved.push(photo);state.photos.unshift(photo);}
+    catch(error){URL.revokeObjectURL(src);showToast("Could not save "+file.name+". Check available browser storage.");}
+  }
+  if(saved.length){state.view="photos";state.activeAlbum=null;state.quick="all";state.query="";searchInput.value="";render();showToast(saved.length+" photo"+(saved.length===1?"":"s")+" saved on this device.");}
   if(rejected)showToast(rejected+" file"+(rejected===1?" was":"s were")+" skipped. Choose image files only.");
   fileInput.value="";
 }
+
 function deletePhotos(ids){
   const idSet=new Set(ids);
   ids.forEach(id=>{const card=grid.querySelector(`[data-id="${CSS.escape(id)}"]`);if(card)card.classList.add("is-removing");});
   const moved=state.photos.filter(photo=>idSet.has(photo.id)).map(photo=>({...photo,deletedAt:Date.now()}));
-  const finishMove=()=>{state.deletedPhotos.push(...moved);state.photos=state.photos.filter(photo=>!idSet.has(photo.id));state.selected.clear();state.selectionMode=false;saveTrash();if(viewer.classList.contains("open"))closeViewer();render();showToast(moved.length+" photo"+(moved.length===1?"":"s")+" moved to Recently Deleted.");};
+  const finishMove=async()=>{try{await Promise.all(moved.filter(photo=>!photo.demo).map(photo=>savePhotoRecord(photo)));}catch(error){showToast("Could not move photos to Recently Deleted. Please try again.");return;}state.deletedPhotos.push(...moved);state.photos=state.photos.filter(photo=>!idSet.has(photo.id));state.selected.clear();state.selectionMode=false;saveTrash();if(viewer.classList.contains("open"))closeViewer();render();showToast(moved.length+" photo"+(moved.length===1?"":"s")+" moved to Recently Deleted.");};
   if(moved.some(photo=>grid.querySelector(`[data-id="${CSS.escape(photo.id)}"]`)))setTimeout(finishMove,220);else finishMove();
 }
 function openAlbumDialog(){albumDialog.showModal();$("#album-name").focus();}
@@ -326,7 +386,7 @@ $("#sort-select").addEventListener("change",event=>{state.sort=event.target.valu
 $("#select-mode").addEventListener("click",()=>{state.selectionMode=!state.selectionMode;state.selected.clear();render();});
 $("#cancel-selection").addEventListener("click",()=>{state.selectionMode=false;state.selected.clear();render();});
 $("#delete-selected").addEventListener("click",()=>{if(state.selected.size&&confirm("Delete "+state.selected.size+" selected photo(s)?"))deletePhotos([...state.selected]);});
-$("#add-to-album").addEventListener("click",()=>{if(!state.selected.size){showToast("Select at least one photo first.");return;}const album=prompt("Enter an existing album name:\n"+state.albums.join(", "));if(!album)return;const target=state.albums.find(item=>item.toLowerCase()===album.trim().toLowerCase());if(!target){showToast("Album not found. Create it first.");return;}state.photos.forEach(photo=>{if(state.selected.has(photo.id))photo.album=target;});state.selected.clear();state.selectionMode=false;render();showToast("Photos added to "+target+".");});
+$("#add-to-album").addEventListener("click",async()=>{if(!state.selected.size){showToast("Select at least one photo first.");return;}const album=prompt("Enter an existing album name:\n"+state.albums.join(", "));if(!album)return;const target=state.albums.find(item=>item.toLowerCase()===album.trim().toLowerCase());if(!target){showToast("Album not found. Create it first.");return;}const changed=state.photos.filter(photo=>state.selected.has(photo.id));changed.forEach(photo=>photo.album=target);try{await Promise.all(changed.filter(photo=>!photo.demo).map(photo=>savePhotoRecord(photo)));}catch(error){showToast("Album updated, but some photo details could not be saved.");}state.selected.clear();state.selectionMode=false;render();showToast("Photos added to "+target+".");});
 $("#theme-toggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";writeStorage("gallery-theme",state.theme);applyTheme();});
 $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 document.querySelectorAll(".view-toggle").forEach(button=>button.addEventListener("click",()=>{state.layout=button.dataset.layout;document.querySelectorAll(".view-toggle").forEach(item=>{item.classList.toggle("active",item===button);item.setAttribute("aria-pressed",String(item===button));});render();}));
@@ -337,6 +397,11 @@ $("#details-close").addEventListener("click",()=>{$("#details-panel").hidden=tru
 $("#viewer-delete").addEventListener("click",()=>{const photo=getCurrentPhotos()[state.currentIndex];if(!photo)return;if(state.view==="trash"){if(confirm("Permanently delete "+photo.name+"? This cannot be undone."))permanentlyDeletePhotos([photo.id]);}else if(confirm("Move "+photo.name+" to Recently Deleted?"))deletePhotos([photo.id]);});
 $("#album-form").addEventListener("submit",createAlbum);
 document.addEventListener("keydown",event=>{if(viewer.classList.contains("open")){if(event.key==="Escape")closeViewer();if(event.key==="ArrowRight")stepViewer(1);if(event.key==="ArrowLeft")stepViewer(-1);}else if(event.key==="Escape"){$("#sidebar").classList.remove("open");}});
-const storedPlaces=readStorage("gallery-places",{});
-state.photos.forEach(photo=>{if(storedPlaces[photo.id])photo.place=storedPlaces[photo.id];});
-setupDropZone();applyTheme();render();
+async function initializeFable(){
+  try{await openGalleryDB();await loadSavedPhotos();}
+  catch(error){console.error("Fable local photo storage:",error);showToast("Persistent photo storage is unavailable in this browser.");}
+  const storedPlaces=readStorage("gallery-places",{});
+  [...state.photos,...state.deletedPhotos].forEach(photo=>{if(storedPlaces[photo.id])photo.place=storedPlaces[photo.id];});
+  setupDropZone();applyTheme();render();
+}
+initializeFable();setupDropZone();applyTheme();render();
