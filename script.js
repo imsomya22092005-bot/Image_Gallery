@@ -24,13 +24,13 @@ const starterPhotos = [
   {id:"demo-23",name:"Sunday brunch.jpg",src:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",date:"2026-11-19",size:0,type:"image/jpeg",width:1920,height:1280,album:"Camera",demo:true},
   {id:"demo-24",name:"A little goodness.jpg",src:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=85",date:"2026-11-18",size:0,type:"image/jpeg",width:1280,height:1920,album:"Camera",demo:true},
   {id:"demo-25",name:"Modern lines.jpg",src:"https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=900&q=85",date:"2026-11-17",size:0,type:"image/jpeg",width:1920,height:1280,album:"Screenshots",demo:true},
-  {id:"demo-26",name:"City from above.jpg",src:"https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=900&q=85",date:"2026-11-16",size:0,type:"image/jpeg",width:1920,height:1280,album:"Camera",demo:true},
+  {id:"demo-26",name:"City from above.jpg",src:"https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=900&q=85",date:"2026-11-16",size:0,type:"image/jpeg",width:1920,height:1280,album:"Camera",demo:true},
   {id:"demo-27",name:"The little explorer.jpg",src:"https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=85",date:"2026-11-15",size:0,type:"image/jpeg",width:1280,height:1280,album:"Camera",demo:true},
   {id:"demo-28",name:"Golden retriever.jpg",src:"https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=85",date:"2026-11-14",size:0,type:"image/jpeg",width:1280,height:1280,album:"Camera",demo:true},
   {id:"demo-29",name:"Somewhere new.jpg",src:"https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=900&q=85",date:"2026-11-13",size:0,type:"image/jpeg",width:1920,height:1280,album:"Downloads",demo:true},
   {id:"demo-30",name:"A room to pause.jpg",src:"https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=85",date:"2026-11-12",size:0,type:"image/jpeg",width:1920,height:1280,album:"Camera",demo:true},
-  {id:"demo-31",name:"Evening skyline.jpg",src:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=85",date:"2026-11-11",size:0,type:"image/jpeg",width:1920,height:1280,album:"Screenshots",demo:true},
-  {id:"demo-32",name:"Blue and quiet.jpg",src:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85",date:"2026-11-10",size:0,type:"image/jpeg",width:1920,height:1280,album:"Camera",demo:true}
+  {id:"demo-31",name:"Evening skyline.jpg",src:"https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&w=900&q=85",date:"2026-11-11",size:0,type:"image/jpeg",width:1920,height:1280,album:"Screenshots",demo:true},
+  {id:"demo-32",name:"Blue and quiet.jpg",src:"https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85",date:"2026-11-10",size:0,type:"image/jpeg",width:1920,height:1280,album:"Camera",demo:true}
 ];
 
 const $ = selector => document.querySelector(selector);
