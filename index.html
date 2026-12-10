@@ -21,6 +21,12 @@
         <button class="nav-item active" data-view="photos"><span class="nav-icon">▦</span> Photos <span class="nav-count" id="photo-nav-count">08</span></button>
         <button class="nav-item" data-view="albums"><span class="nav-icon">▤</span> Albums</button>
         <button class="nav-item" data-view="favorites"><span class="nav-icon">♡</span> Favorites <span class="nav-count" id="favorite-nav-count">0</span></button>
+        <p class="nav-label feature-nav-label">DISCOVER</p>
+        <button class="nav-item" data-view="on-this-day"><span class="nav-icon">◷</span> On this day</button>
+        <button class="nav-item" data-view="places"><span class="nav-icon">⌖</span> Places</button>
+        <button class="nav-item" data-view="smart"><span class="nav-icon">✧</span> Smart collections</button>
+        <button class="nav-item" data-view="duplicates"><span class="nav-icon">▧</span> Duplicate finder</button>
+        <button class="nav-item" data-view="slideshow"><span class="nav-icon">▷</span> Slideshow</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="storage-note"><span class="storage-icon">✳</span><div><strong>Your little archive</strong><p>A place for the moments you keep.</p></div></div>
@@ -61,6 +67,7 @@
         <div class="photo-grid" id="photo-grid"></div>
         <div class="empty-state" id="empty-state" hidden><div class="empty-icon">▧</div><h2 id="empty-title">Your gallery is waiting.</h2><p id="empty-copy">Add a few photos to start collecting your moments here.</p><button class="upload-button" id="empty-upload">＋ Add your first photos</button></div>
       </section>
+      <section class="feature-panel" id="feature-panel" hidden></section>
       <footer class="main-footer"><span>Made for the moments that matter.</span><span id="footer-count">8 photos in your library</span></footer>
     </main>
   </div>
@@ -68,7 +75,7 @@
   <div class="drop-overlay" id="drop-overlay"><div><span>＋</span><h2>Drop your photos here</h2><p>Images will be added to your gallery.</p></div></div>
 
   <div class="viewer" id="viewer" aria-hidden="true">
-    <div class="viewer-top"><button class="viewer-close" id="viewer-close" aria-label="Close photo viewer">×</button><div class="viewer-file"><strong id="viewer-name">Photo name</strong><span id="viewer-position">1 of 8</span></div><div class="viewer-actions"><button id="viewer-favorite" aria-label="Add to favorites">♡</button><button id="viewer-details-toggle" aria-label="Show photo details">ⓘ</button><button id="viewer-delete" aria-label="Delete photo">⌫</button></div></div>
+    <div class="viewer-top"><button class="viewer-close" id="viewer-close" aria-label="Close photo viewer">×</button><div class="viewer-file"><strong id="viewer-name">Photo name</strong><span id="viewer-position">1 of 8</span></div><div class="viewer-actions"><button id="viewer-favorite" aria-label="Add to favorites">♡</button><button id="viewer-details-toggle" aria-label="Show photo details">ⓘ</button><button id="slideshow-toggle" aria-label="Pause slideshow" title="Pause slideshow">Ⅱ</button><button id="viewer-delete" aria-label="Delete photo">⌫</button></div></div>
     <button class="viewer-arrow viewer-prev" id="viewer-prev" aria-label="Previous photo">‹</button>
     <figure class="viewer-stage"><img id="viewer-image" src="" alt=""><figcaption id="viewer-caption"></figcaption></figure>
     <button class="viewer-arrow viewer-next" id="viewer-next" aria-label="Next photo">›</button>
