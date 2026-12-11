@@ -339,22 +339,93 @@ function renderFeaturePage(){
     $("#start-slideshow").addEventListener("click",startSlideshow);
   }
 }
+const duplicateHashCache=new Map();
 function imageHash(photo){
-  return new Promise(resolve=>{
+  if(duplicateHashCache.has(photo.id))return duplicateHashCache.get(photo.id);
+  const task=new Promise(resolve=>{
     const img=new Image();img.crossOrigin="anonymous";
-    img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=8;canvas.height=8;const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,8,8);const data=ctx.getImageData(0,0,8,8).data;const values=[];for(let i=0;i<data.length;i+=4)values.push((data[i]+data[i+1]+data[i+2])/3);const avg=values.reduce((a,b)=>a+b,0)/values.length;resolve({id:photo.id,hash:values.map(v=>v>=avg?"1":"0").join(""),photo});}catch(e){resolve(null);}};
+    img.onload=()=>{try{
+      const canvas=document.createElement("canvas");canvas.width=8;canvas.height=8;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      if(!ctx)throw new Error("Canvas is unavailable.");
+      ctx.drawImage(img,0,0,8,8);
+      const data=ctx.getImageData(0,0,8,8).data;const values=[];
+      for(let i=0;i<data.length;i+=4)values.push((data[i]+data[i+1]+data[i+2])/3);
+      const avg=values.reduce((a,b)=>a+b,0)/values.length;
+      resolve({id:photo.id,hash:values.map(v=>v>=avg?"1":"0").join(""),photo});
+    }catch(error){resolve(null);}};
     img.onerror=()=>resolve(null);img.src=photo.src;
   });
+  duplicateHashCache.set(photo.id,task);
+  task.then(result=>{if(!result)duplicateHashCache.delete(photo.id);});
+  return task;
 }
 function hashDistance(a,b){let count=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])count++;return count;}
+function duplicateBuckets(hash){
+  const keys=[];
+  for(let i=0;i<64;i+=8)keys.push(i/8+":"+hash.slice(i,i+8));
+  return keys;
+}
 async function scanDuplicates(){
-  const status=$("#scan-status");const button=$("#scan-duplicates");button.disabled=true;state.duplicateGroups=[];
-  status.textContent="Comparing image previews…";
-  const hashes=(await Promise.all(state.photos.map(imageHash))).filter(Boolean);const used=new Set();const groups=[];
-  for(let i=0;i<hashes.length;i++){if(used.has(hashes[i].id))continue;const group=[hashes[i]];for(let j=i+1;j<hashes.length;j++){if(!used.has(hashes[j].id)&&hashDistance(hashes[i].hash,hashes[j].hash)<=5){group.push(hashes[j]);used.add(hashes[j].id);}}if(group.length>1){used.add(hashes[i].id);groups.push(group);}}
-  state.duplicateGroups=groups;button.disabled=false;status.textContent=hashes.length+" images scanned · "+groups.length+" possible duplicate groups.";
-  renderDuplicateGroups();
-  if(!hashes.length)status.textContent="The browser could not read these images for comparison. Try locally uploaded photos.";
+  const status=$("#scan-status");const button=$("#scan-duplicates");
+  if(!status||!button)return;
+  button.disabled=true;state.duplicateGroups=[];
+  status.textContent="Preparing image scan…";
+  try{
+    const photos=[...state.photos];const hashes=new Array(photos.length);let next=0;let completed=0;
+    const worker=async()=>{
+      while(true){
+        const index=next++;if(index>=photos.length)return;
+        hashes[index]=await imageHash(photos[index]);completed++;
+        if(completed%10===0||completed===photos.length){
+          status.textContent="Reading image details… "+completed+" of "+photos.length;
+          await new Promise(resolve=>setTimeout(resolve,0));
+        }
+      }
+    };
+    await Promise.all(Array.from({length:Math.min(4,photos.length)},worker));
+    const valid=hashes.filter(Boolean);const buckets=new Map();const used=new Set();const groups=[];
+    status.textContent="Comparing "+valid.length+" readable images…";
+    for(const item of valid){
+      const candidateIds=new Set();
+      for(const key of duplicateBuckets(item.hash)){
+        for(const candidate of buckets.get(key)||[])candidateIds.add(candidate);
+      }
+      let group=null;
+      for(const candidate of candidateIds){
+        if(hashDistance(item.hash,candidate.hash)<=5){
+          if(!group)group=[candidate,item];
+          else if(!group.some(member=>member.id===candidate.id))group.push(candidate);
+        }
+      }
+      if(group){
+        const merged=new Set(group.map(member=>member.id));
+        for(const existing of groups){
+          if(existing.some(member=>merged.has(member.id))){
+            existing.forEach(member=>{if(!merged.has(member.id)){group.push(member);merged.add(member.id);}});
+          }
+        }
+        for(let i=groups.length-1;i>=0;i--){
+          if(groups[i].some(member=>merged.has(member.id)))groups.splice(i,1);
+        }
+        groups.push(group);
+      }
+      for(const key of duplicateBuckets(item.hash)){
+        if(!buckets.has(key))buckets.set(key,[]);
+        buckets.get(key).push(item);
+      }
+    }
+    state.duplicateGroups=groups;
+    status.textContent=valid.length+" images scanned · "+groups.length+" possible duplicate groups.";
+    renderDuplicateGroups();
+    if(!valid.length)status.textContent="The browser could not read these images for comparison. Try locally uploaded photos.";
+  }catch(error){
+    console.error("Fable duplicate scan:",error);
+    status.textContent="The scan could not be completed. Please try again.";
+    showToast("Duplicate scanning failed. Your photos have not been changed.");
+  }finally{
+    button.disabled=false;
+  }
 }
 function renderDuplicateGroups(){
   const target=$("#duplicate-results");if(!target)return;target.replaceChildren();
