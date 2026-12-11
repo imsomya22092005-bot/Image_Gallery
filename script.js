@@ -110,6 +110,7 @@ async function loadSavedPhotos(){
   }
 }
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2400);}
+function askConfirmation(title,message,confirmLabel="Delete"){const dialog=$("#confirm-dialog");$("#confirm-title").textContent=title;$("#confirm-message").textContent=message;$("#confirm-action").textContent=confirmLabel;dialog.returnValue="";return new Promise(resolve=>{dialog.addEventListener("close",()=>resolve(dialog.returnValue==="confirm"),{once:true});dialog.showModal();});}
 function formatDate(value){return new Intl.DateTimeFormat("en",{day:"numeric",month:"short",year:"numeric"}).format(new Date(value+"T12:00:00"));}
 function formatSize(bytes){if(!bytes)return "Sample image";const units=["B","KB","MB","GB"];const index=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),3);return (bytes/1024**index).toFixed(index?1:0)+" "+units[index];}
 function getCurrentPhotos(){
@@ -211,12 +212,12 @@ function renderTrash(){
     const card=createPhotoCard(photo);
     const actions=document.createElement("div");actions.className="trash-actions";
     const restore=document.createElement("button");restore.type="button";restore.textContent="↶ Restore";restore.addEventListener("click",()=>restorePhoto(photo.id));
-    const remove=document.createElement("button");remove.type="button";remove.className="danger-text";remove.textContent="Delete permanently";remove.addEventListener("click",()=>{if(confirm("Permanently delete "+photo.name+"? This cannot be undone."))permanentlyDeletePhotos([photo.id]);});
+    const remove=document.createElement("button");remove.type="button";remove.className="danger-text";remove.textContent="Delete permanently";remove.addEventListener("click",async()=>{const confirmed=await askConfirmation("Delete permanently?","“"+photo.name+"” will be removed for good. This cannot be undone.","Delete permanently");if(confirmed)permanentlyDeletePhotos([photo.id]);});
     actions.append(restore,remove);card.append(actions);grid.append(card);
   });
   const existing=$("#empty-trash");if(existing)existing.remove();
   const empty=document.createElement("button");empty.id="empty-trash";empty.className="secondary-button";empty.textContent="Empty Recently Deleted";
-  empty.disabled=!photos.length;empty.addEventListener("click",()=>{if(confirm("Permanently delete all "+state.deletedPhotos.length+" photos? This cannot be undone."))permanentlyDeletePhotos(state.deletedPhotos.map(photo=>photo.id));});
+  empty.disabled=!photos.length;empty.addEventListener("click",async()=>{const count=state.deletedPhotos.length;const confirmed=await askConfirmation("Empty Recently Deleted?","This will permanently delete all "+count+" photos. This cannot be undone.","Empty trash");if(confirmed)permanentlyDeletePhotos(state.deletedPhotos.map(photo=>photo.id));});
   $(".date-group-heading").append(empty);
   updateNavigation();
 }
@@ -471,7 +472,7 @@ searchInput.addEventListener("input",()=>{state.query=searchInput.value;render()
 $("#sort-select").addEventListener("change",event=>{state.sort=event.target.value;render();});
 $("#select-mode").addEventListener("click",()=>{state.selectionMode=!state.selectionMode;state.selected.clear();render();});
 $("#cancel-selection").addEventListener("click",()=>{state.selectionMode=false;state.selected.clear();render();});
-$("#delete-selected").addEventListener("click",()=>{if(state.selected.size&&confirm("Delete "+state.selected.size+" selected photo(s)?"))deletePhotos([...state.selected]);});
+$("#delete-selected").addEventListener("click",async()=>{if(!state.selected.size)return;const count=state.selected.size;const confirmed=await askConfirmation("Delete selected photos?","Move "+count+" selected photo"+(count===1?"":"s")+" to Recently Deleted?","Move to trash");if(confirmed)deletePhotos([...state.selected]);});
 $("#add-to-album").addEventListener("click",async()=>{if(!state.selected.size){showToast("Select at least one photo first.");return;}const album=prompt("Enter an existing album name:\n"+state.albums.join(", "));if(!album)return;const target=state.albums.find(item=>item.toLowerCase()===album.trim().toLowerCase());if(!target){showToast("Album not found. Create it first.");return;}const changed=state.photos.filter(photo=>state.selected.has(photo.id));const updated=changed.map(photo=>({...photo,album:target}));try{await savePhotoRecords(updated);}catch(error){console.error("Fable album transaction:",error);showToast("Could not update the selected photos. No album changes were saved.");return;}changed.forEach(photo=>photo.album=target);state.selected.clear();state.selectionMode=false;render();showToast("Photos added to "+target+".");});
 $("#theme-toggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";writeStorage("gallery-theme",state.theme);applyTheme();});
 $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
@@ -480,7 +481,7 @@ $("#viewer-close").addEventListener("click",closeViewer);$("#slideshow-toggle").
 $("#viewer-favorite").addEventListener("click",()=>{const photo=getCurrentPhotos()[state.currentIndex];if(photo)toggleFavorite(photo.id);});
 $("#viewer-details-toggle").addEventListener("click",()=>{$("#details-panel").hidden=!$("#details-panel").hidden;});
 $("#details-close").addEventListener("click",()=>{$("#details-panel").hidden=true;});
-$("#viewer-delete").addEventListener("click",()=>{const photo=getCurrentPhotos()[state.currentIndex];if(!photo)return;if(state.view==="trash"){if(confirm("Permanently delete "+photo.name+"? This cannot be undone."))permanentlyDeletePhotos([photo.id]);}else if(confirm("Move "+photo.name+" to Recently Deleted?"))deletePhotos([photo.id]);});
+$("#viewer-delete").addEventListener("click",async()=>{const photo=getCurrentPhotos()[state.currentIndex];if(!photo)return;const permanent=state.view==="trash";const confirmed=await askConfirmation(permanent?"Delete permanently?":"Move to Recently Deleted?",permanent?"“"+photo.name+"” will be removed for good. This cannot be undone.":"“"+photo.name+"” will be moved to Recently Deleted. You can restore it later.",permanent?"Delete permanently":"Move to trash");if(confirmed){if(permanent)permanentlyDeletePhotos([photo.id]);else deletePhotos([photo.id]);}});
 $("#album-form").addEventListener("submit",createAlbum);
 document.addEventListener("keydown",event=>{if(viewer.classList.contains("open")){if(event.key==="Escape")closeViewer();if(event.key==="ArrowRight")stepViewer(1);if(event.key==="ArrowLeft")stepViewer(-1);}else if(event.key==="Escape"){$("#sidebar").classList.remove("open");}});
 async function initializeFable(){
