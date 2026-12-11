@@ -88,6 +88,19 @@
   <dialog class="app-dialog" id="album-dialog">
     <form method="dialog" id="album-form"><button class="dialog-close" value="cancel" aria-label="Close">×</button><p class="eyebrow">MAKE A COLLECTION</p><h2>Create an album</h2><label for="album-name">Album name</label><input id="album-name" name="albumName" maxlength="32" placeholder="e.g. Weekend away" required><p class="dialog-hint">Give this collection a name you'll remember.</p><div class="dialog-actions"><button class="secondary-button" value="cancel">Cancel</button><button class="upload-button" id="create-album" value="default">Create album</button></div></form>
   </dialog>
+
+  <dialog class="app-dialog confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <p class="eyebrow">JUST CHECKING</p>
+      <h2 id="confirm-title">Delete photo?</h2>
+      <p class="confirm-message" id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button class="secondary-button" value="cancel">Cancel</button>
+        <button class="upload-button confirm-danger" id="confirm-action" value="confirm">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
