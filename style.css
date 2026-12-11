@@ -205,3 +205,15 @@
   .viewer-stage img{max-height:calc(100dvh - 105px)}
   .viewer-top{height:52px}
 }
+
+
+/* Photo delete confirmation */
+.confirm-dialog{max-width:420px}
+.confirm-dialog form{padding:30px}
+.confirm-dialog .eyebrow{margin-bottom:8px}
+.confirm-dialog h2{margin:0 0 10px;font-size:23px;letter-spacing:-.6px}
+.confirm-message{max-width:340px;color:var(--muted);font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.confirm-dialog .dialog-actions{margin-top:26px}
+.confirm-dialog .confirm-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.confirm-dialog .confirm-danger:hover{filter:brightness(.94)}
+@media(max-width:520px){.confirm-dialog form{padding:25px 21px}.confirm-dialog h2{font-size:21px}}
