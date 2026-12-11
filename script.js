@@ -111,6 +111,7 @@ async function loadSavedPhotos(){
 }
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2400);}
 function askConfirmation(title,message,confirmLabel="Delete"){const dialog=$("#confirm-dialog");$("#confirm-title").textContent=title;$("#confirm-message").textContent=message;$("#confirm-action").textContent=confirmLabel;dialog.returnValue="";return new Promise(resolve=>{dialog.addEventListener("close",()=>resolve(dialog.returnValue==="confirm"),{once:true});dialog.showModal();});}
+function getLocalDateString(date=new Date()){const year=date.getFullYear();const month=String(date.getMonth()+1).padStart(2,"0");const day=String(date.getDate()).padStart(2,"0");return year+"-"+month+"-"+day;}
 function formatDate(value){return new Intl.DateTimeFormat("en",{day:"numeric",month:"short",year:"numeric"}).format(new Date(value+"T12:00:00"));}
 function formatSize(bytes){if(!bytes)return "Sample image";const units=["B","KB","MB","GB"];const index=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),3);return (bytes/1024**index).toFixed(index?1:0)+" "+units[index];}
 function getCurrentPhotos(){
@@ -438,7 +439,7 @@ async function addFiles(fileList){
   const saved=[];
   for(const file of accepted){
     const src=URL.createObjectURL(file);
-    const photo={id:"upload-"+crypto.randomUUID(),name:file.name,src,date:new Date().toISOString().slice(0,10),size:file.size,type:file.type,album:"Camera",demo:false,objectUrl:true,file};
+    const photo={id:"upload-"+crypto.randomUUID(),name:file.name,src,date:getLocalDateString(),size:file.size,type:file.type,album:"Camera",demo:false,objectUrl:true,file};
     const image=new Image();
     image.onload=()=>{photo.width=image.naturalWidth;photo.height=image.naturalHeight;savePhotoRecord(photo).catch(()=>showToast("Photo saved, but its dimensions could not be updated."));};
     image.src=src;
