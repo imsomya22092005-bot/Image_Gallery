@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://imagegallery-sable.vercel.app/sitemap.xml
